@@ -1,0 +1,392 @@
+# Prompt: Criar App de Finanças Pessoais "Granor" em Flutter
+
+  ## Objetivo
+  Desenvolver um aplicativo completo de finanças pessoais chamado "Granor" em Flutter,
+  compatível com Web, iOS e Android. O app deve conter todas as funcionalidades descritas
+  abaixo com design moderno, bonito e sofisticado — com tema claro e escuro bem elaborados.
+
+  ---
+
+  ## Stack Tecnológica
+
+  ### Obrigatório
+  - Flutter 3.x (stable) com Dart 3.x, null safety
+  - Firebase Auth (email/senha + Google Sign-In)
+  - Cloud Firestore (banco de dados real-time com suporte offline)
+  - Suporte multi-plataforma: Web, iOS, Android
+
+  ---
+
+  ## Estrutura de Navegação
+
+  ### Layout Desktop/Tablet
+  - Sidebar ou NavigationRail fixo na esquerda com os itens:
+    1. Painel
+    2. Contas
+    3. Cartões de Crédito
+    4. Transações
+    5. Categorias
+    6. Orçamentos
+    7. Metas de Economia
+    8. Relatórios
+    9. Configurações
+  - Rodapé com avatar do usuário, email e botão de logout (dentro do menu lateral)
+
+  ### Layout Mobile
+  - Drawer acessível via ícone hambúrguer no AppBar
+  - AppBar com:
+    - Ícone hambúrguer (esquerda)
+    - Navegador de mês: "< Março 2025 >" (centro)
+    - Ícone de preferências (direita)
+
+  ### FAB (Floating Action Button)
+  - Botão "+" flutuante em todas as telas protegidas
+  - Ao tocar: abre menu com 5 opções:
+    - Receita
+    - Despesa
+    - Despesa Cartão
+    - Transferência
+    - Estorno Cartão
+
+  ---
+
+  ## Modelos de Dados sugerido mas pode alterar caso tenha melhorias ou formas mais simples
+
+  ```dart
+  class Account {
+    final String id;
+    final String name;
+    final String type; // 'Conta Corrente', 'Poupança', 'Carteira', 'Investimentos', 'Outro'
+    final double initialBalance;
+    final bool ignoreInTotals;
+    final String? color;
+  }
+
+  class CreditCard {
+    final String id;
+    final String name;
+    final double limit;
+    final int closingDay;
+    final int dueDay;
+    final String defaultAccountId;
+    final String? color;
+  }
+
+  class Category {
+    final String id;
+    final String name;
+    final String type; // 'income' | 'expense'
+    final String icon;
+    final String color;
+  }
+
+  class Transaction {
+    final String id;
+    final DateTime date;
+    final String description;
+    final double amount;
+    final String type; // 'income' | 'expense' | 'transfer' | 'credit_card_reversal'
+    final String category;
+    final bool efetivado;
+    final String? accountId;
+    final String? creditCardId;
+    final String? destinationAccountId;
+    final String? transferId;
+    final bool isFixed;
+    final bool isRecurring;
+    final Recurrence? recurrence;
+    final String? recurrenceId;
+    final DateTime? endDate;
+    final Map<String, String>? overrides;
+  }
+
+  class Recurrence {
+    final String period; // 'diária', 'semanal', 'mensal', 'anual'
+    final int quantity;
+    final int startInstallment;
+  }
+
+  class Budget {
+    final String id;
+    final String category;
+    final double amount;
+  }
+
+  class SavingsGoal {
+    final String id;
+    final String name;
+    final double targetAmount;
+    final double currentAmount;
+  }
+
+  class UserPreferences {
+    final bool showBalance;
+    final bool includePreviousMonthBalance;
+    final bool includeBudgetsInForecast;
+    final bool includeBudgetsInPastForecast;
+    final String transactionSortOrder; // 'asc' | 'desc'
+  }
+
+  ---
+  Firestore — Estrutura de Collections
+
+  users/{userId}/
+    transactions/
+    accounts/
+    credit_cards/
+    categories/
+    budgets/
+    savings_goals/
+    preferences/   → documento único
+
+  Regras de segurança: leitura e escrita restritas ao próprio usuário.
+
+  ---
+  Autenticação
+
+  LoginPage:
+  - Campo email
+  - Campo senha (toggle show/hide)
+  - Botão "Entrar"
+  - Botão "Entrar com Google"
+  - Link para "Criar conta"
+
+  SignupPage:
+  - Campo email
+  - Campo senha (mínimo 8 caracteres)
+  - Campo confirmar senha
+  - Botão "Criar conta"
+  - Botão "Cadastrar com Google"
+  - Botão "Cadastrar com Apple"
+  - Link para "Já tenho conta"
+
+  Lógica:
+  - Firebase Auth com email/senha e Google Sign-In
+  - Sessão persistida automaticamente
+  - Se autenticado → dashboard; se não → login
+
+  ---
+  Telas e Funcionalidades
+
+  ---
+  Dashboard (Painel Principal)
+
+  KPIs (3 cards no topo):
+  - Saldo Inicial — saldo efetivado do mês anterior
+  - Saldo Atual — transações efetivadas do mês selecionado
+  - Saldo Previsto — inclui pendentes + projeção de orçamentos
+
+  Gráfico de Evolução de Saldo:
+  - Gráfico de área ou linha
+  - Eixo X: dias do mês
+  - Linha de saldo efetivado + linha de saldo previsto (tracejada)
+
+  Cards de Contas:
+  - Cada card: nome, tipo, saldo atual, saldo previsto
+  - Contas com ignoreInTotals: true com estilo diferenciado cinza
+
+  Cards de Cartões de Crédito:
+  - Nome, fatura atual, data de vencimento, limite disponível
+
+  Cards de Orçamentos:
+  - Nome da categoria, valor gasto / limite, barra de progresso
+
+  Gráfico de Gastos por Categoria:
+  - Gráfico de barras por categoria de despesa
+
+  ---
+  Contas
+
+  Lista de contas com saldo atual por conta.
+
+  Formulário (Dialog ou BottomSheet):
+  - Nome (obrigatório)
+  - Tipo: Conta Corrente, Poupança, Carteira, Investimentos, Outro
+  - Saldo inicial (formato BRL)
+  - Ignorar nos totais: toggle
+  - Cor: seletor de cores
+
+  ---
+  Cartões de Crédito
+
+  Lista de cartões com fatura atual e limite.
+
+  Tela de Detalhes do Cartão:
+  - Dados do cartão
+  - Transações do período da fatura atual
+  - Total da fatura
+  - Botão para registrar pagamento
+
+  Formulário:
+  - Nome, Limite (BRL)
+  - Dia de fechamento (1–31)
+  - Dia de vencimento (1–31)
+  - Conta padrão para pagamento
+  - Cor
+
+  ---
+  Transações
+
+  Lista agrupada por data, ordenação asc/desc configurável.
+
+  Card de Transação:
+  - Ícone da categoria (colorido)
+  - Descrição e categoria
+  - Valor (verde = receita, vermelho = despesa, amarelo = transferência)
+  - Badge "Pendente" se não efetivado
+  - Badge "Parcela X/Y" para recorrentes
+  - Ações: Editar, Efetivar, Deletar (swipe ou menu contextual)
+
+  Formulário de Transação:
+
+  Campos base:
+  - Tipo: Receita / Despesa / Transferência / Estorno Cartão
+  - Descrição
+  - Valor (BRL)
+  - Data (date picker, padrão: hoje)
+  - Categoria: dropdown com ícone e cor, opção "+ Nova Categoria"
+  - Conta ou Cartão (dinâmico conforme tipo):
+    - Despesa: conta ou cartão de crédito
+    - Receita: conta
+    - Transferência: conta origem + conta destino
+  - Efetivado: toggle
+
+  Fatura (apenas cartão de crédito):
+  - Dropdown com próximas faturas disponíveis
+  - Calculado pelo dia de fechamento do cartão
+
+  Recorrência:
+  - Toggle "Recorrente"
+  - Periodicidade: Diária / Semanal / Mensal / Anual
+  - Quantidade de parcelas
+  - Parcela inicial
+
+  Transação Fixa Mensal:
+  - Toggle "Fixo mensal"
+  - Projeta automaticamente para meses futuros
+
+  Editar/Deletar Recorrente:
+  - Dialog: "Apenas esta" / "Esta e as futuras" / "Todas"
+
+  ---
+  Categorias
+
+  TabBar: Despesas | Receitas
+
+  Grid ou lista de categorias com ícone colorido e nome.
+
+  Formulário:
+  - Nome
+  - Tipo: Despesa / Receita
+  - Ícone: seletor de ícones
+  - Cor: seletor de cores
+
+  Categorias padrão criadas no primeiro acesso:
+
+  Despesas: Alimentação, Transporte, Saúde, Lazer, Moradia, Educação, Compras, Outros
+  Receitas: Salário, Freelance, Investimentos, Outros
+
+  ---
+  Orçamentos
+
+  Lista com barra de progresso por categoria.
+
+  Formulário:
+  - Categoria (apenas despesas)
+  - Valor limite (BRL)
+
+  ---
+  Relatórios
+
+  Filtro por mês herdado do seletor global.
+
+  - Gráfico de barras: gastos por categoria
+  - Gráfico comparativo: Receitas vs. Despesas por período
+
+  ---
+  Configurações
+
+  - Exibir saldos: toggle (ou ocultar com "---")
+  - somar saldo anterior em meses futuros: toggle
+  - Incluir orçamentos na previsão(mes atual/futuro): toggle
+
+  ---
+  Regras de Negócio Críticas
+
+  Cálculo de Saldo
+
+  - Saldo Atual = saldo inicial + receitas efetivadas − despesas efetivadas (do mês)
+  - Saldo Previsto = saldo inicial + todas as transações (efetivadas + pendentes)
+  - Saldo Inicial do mês = saldo efetivado final do mês anterior
+  - Contas com ignoreInTotals: true não entram nos totais gerais
+
+  Transferências
+
+  - Criam 2 documentos: expense na conta origem + income na conta destino
+  - Vinculados pelo campo transferId
+
+  Transação Fixa Mensal
+
+  - Salva apenas o documento original no Firestore
+  - Projetada virtualmente em meses futuros na exibição
+
+  Transação Recorrente (Parcelas)
+
+  - Cria N documentos com mesmo recurrenceId
+  - Exibe "Parcela X/N" no card
+  - Editar/deletar por escopo: esta / esta e futuras / todas
+
+  Fatura de Cartão de Crédito
+
+  - transactionDay <= closingDay → fatura do mês atual
+  - transactionDay > closingDay → fatura do mês seguinte
+
+  ---
+  Formatação
+
+  - Moeda: R$ 1.234,56 (pt-BR)
+  - Datas: dd/MM/yyyy e "Março 2025"
+  - Todo o texto do app em Português do Brasil
+
+  ---
+  Requisitos Gerais
+
+  1. Loading enquanto carrega dados
+  2. Empty states com mensagem quando não há dados
+  4. Persistência offline (Firestore cache local habilitado)
+  5. Layout adaptativo: sidebar em desktop, bottom bar em mobile
+  6. Todo o texto em Português do Brasil
+  7. Acessibilidade: labels semânticos, contraste adequado
+  8. Tema claro e escuro modernos e bem bonitos — liberdade total de design
+
+  ---
+  Ordem de Implementação Sugerida
+
+  1. Setup do projeto Flutter + Firebase
+  2. Autenticação (login, cadastro, logout, Google Sign-In)
+  3. Estrutura de navegação responsiva
+  4. Models + Firestore services
+  5. CRUD de Contas
+  6. CRUD de Categorias (com categorias padrão)
+  7. CRUD de Transações (sem recorrência)
+  8. Dashboard (KPIs + gráficos)
+  9. CRUD de Cartões de Crédito
+  10. Recorrência e transações fixas
+  11. CRUD de Orçamentos
+  12. CRUD de Metas de Economia
+  13. Relatórios
+  14. Preferências do usuário
+  15. Polish: animações, empty states, skeleton loading
+  16. Testes e ajustes multi-plataforma
+
+  ---
+  Entregáveis Esperados
+
+  - Projeto Flutter funcional para Web, iOS e Android
+  - Autenticação completa com Firebase
+  - Todas as telas funcionais com CRUD completo
+  - Cálculos de saldo corretos (atual, previsto, inicial)
+  - Recorrência e transações fixas funcionando
+  - Tema claro e escuro modernos
+  - Layout responsivo (mobile + desktop)
+  - Código limpo em Dart com arquitetura bem estruturada
