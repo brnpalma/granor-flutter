@@ -20,9 +20,20 @@ class CategoryRepository {
   CollectionReference<Map<String, dynamic>> get _col =>
       FirebaseFirestore.instance.collection('users/$userId/categories');
 
+  Map<String, dynamic> _normalize(Map<String, dynamic> data, String id) {
+    final raw = {...data, 'id': id};
+    raw['name'] = (raw['name'] as String?)?.trim().isNotEmpty == true
+        ? raw['name']
+        : ((raw['title'] as String?) ?? (raw['label'] as String?) ?? '');
+    raw['type'] = (raw['type'] as String?) ?? 'expense';
+    raw['icon'] = (raw['icon'] as String?) ?? 'category';
+    raw['color'] = (raw['color'] as String?) ?? 'AAAAAA';
+    return raw;
+  }
+
   Stream<List<Category>> watchAll() => _col.snapshots().map(
         (s) => s.docs
-            .map((d) => Category.fromJson({...d.data(), 'id': d.id}))
+            .map((d) => Category.fromJson(_normalize(d.data(), d.id)))
             .toList(),
       );
 

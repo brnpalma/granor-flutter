@@ -24,6 +24,12 @@ class BudgetsNotifier extends _$BudgetsNotifier {
     await repo.create(budget.copyWith(id: const Uuid().v4()));
   }
 
+  Future<void> save(Budget budget) async {
+    final repo = ref.read(budgetRepositoryProvider);
+    if (repo == null) return;
+    await repo.update(budget);
+  }
+
   Future<void> delete(String id) async {
     final repo = ref.read(budgetRepositoryProvider);
     if (repo == null) return;

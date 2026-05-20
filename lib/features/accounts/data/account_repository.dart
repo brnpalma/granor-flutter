@@ -30,8 +30,11 @@ class AccountRepository {
 
   Map<String, dynamic> _normalizeAccount(Map<String, dynamic> data, String id) {
     final raw = {...data, 'id': id};
-    final type = raw['type'] as String?;
-    if (type != null && _accountTypeLabels.containsKey(type)) {
+    raw['name'] = (raw['name'] as String?) ?? '';
+    raw['type'] = (raw['type'] as String?) ?? 'outro';
+    raw['initialBalance'] = (raw['initialBalance'] as num?)?.toDouble() ?? 0.0;
+    final type = raw['type'] as String;
+    if (_accountTypeLabels.containsKey(type)) {
       raw['type'] = _accountTypeLabels[type];
     }
     return raw;

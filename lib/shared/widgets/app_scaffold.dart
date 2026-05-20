@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
+import '../../main.dart';
 import 'month_selector.dart';
 import 'granor_fab.dart';
 
@@ -121,7 +122,31 @@ class _DesktopLayout extends ConsumerWidget {
               body: Column(
                 children: [
                   const SizedBox(height: 16),
-                  const MonthSelector(),
+                  Row(
+                    children: [
+                      const Expanded(child: MonthSelector()),
+                      Consumer(
+                        builder: (context, ref, _) {
+                          final mode = ref.watch(themeModeProvider);
+                          final isDark = mode == ThemeMode.dark ||
+                              (mode == ThemeMode.system &&
+                                  MediaQuery.platformBrightnessOf(context) ==
+                                      Brightness.dark);
+                          return IconButton(
+                            icon: Icon(isDark
+                                ? Icons.light_mode_outlined
+                                : Icons.dark_mode_outlined),
+                            onPressed: () => ref
+                                .read(themeModeProvider.notifier)
+                                .state = isDark
+                                ? ThemeMode.light
+                                : ThemeMode.dark,
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   Expanded(child: child),
                 ],

@@ -20,9 +20,19 @@ class CreditCardRepository {
   CollectionReference<Map<String, dynamic>> get _col =>
       FirebaseFirestore.instance.collection('users/$userId/credit_cards');
 
+  Map<String, dynamic> _normalize(Map<String, dynamic> data, String id) {
+    final raw = {...data, 'id': id};
+    raw['name'] = (raw['name'] as String?) ?? '';
+    raw['limit'] = (raw['limit'] as num?)?.toDouble() ?? 0.0;
+    raw['closingDay'] = (raw['closingDay'] as num?)?.toInt() ?? 1;
+    raw['dueDay'] = (raw['dueDay'] as num?)?.toInt() ?? 1;
+    raw['defaultAccountId'] = (raw['defaultAccountId'] as String?) ?? '';
+    return raw;
+  }
+
   Stream<List<AppCreditCard>> watchAll() => _col.snapshots().map(
         (s) => s.docs
-            .map((d) => AppCreditCard.fromJson({...d.data(), 'id': d.id}))
+            .map((d) => AppCreditCard.fromJson(_normalize(d.data(), d.id)))
             .toList(),
       );
 

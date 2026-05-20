@@ -20,9 +20,17 @@ class SavingsGoalRepository {
   CollectionReference<Map<String, dynamic>> get _col =>
       FirebaseFirestore.instance.collection('users/$userId/savings_goals');
 
+  Map<String, dynamic> _normalize(Map<String, dynamic> data, String id) {
+    final raw = {...data, 'id': id};
+    raw['name'] = (raw['name'] as String?) ?? '';
+    raw['targetAmount'] = (raw['targetAmount'] as num?)?.toDouble() ?? 0.0;
+    raw['currentAmount'] = (raw['currentAmount'] as num?)?.toDouble() ?? 0.0;
+    return raw;
+  }
+
   Stream<List<SavingsGoal>> watchAll() => _col.snapshots().map(
         (s) => s.docs
-            .map((d) => SavingsGoal.fromJson({...d.data(), 'id': d.id}))
+            .map((d) => SavingsGoal.fromJson(_normalize(d.data(), d.id)))
             .toList(),
       );
 

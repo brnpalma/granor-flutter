@@ -191,21 +191,37 @@ final budgetsWithSpendingProvider = Provider<List<BudgetSpendingData>>((ref) {
   final transactions = ref.watch(transactionsProvider).valueOrNull ?? [];
   final cats = ref.watch(categoriesProvider).valueOrNull ?? [];
 
-  final catMap = {for (final c in cats) c.id: c};
+  // Index by ID and by lowercase name for flexible lookup
+  final catById = {for (final c in cats) c.id: c};
+  final catByName = {for (final c in cats) c.name.toLowerCase(): c};
 
   return budgets.map((budget) {
-    final cat = catMap[budget.categoryId];
+    final catId = budget.categoryId;
+    // Try exact ID match, then name match
+    final cat = catById[catId] ?? catByName[catId.toLowerCase()];
+
+    // Fallback name: category name → raw categoryId → 'Sem categoria'
+    String displayName;
+    if (cat != null && cat.name.isNotEmpty) {
+      displayName = cat.name;
+    } else if (catId.isNotEmpty) {
+      displayName = catId;
+    } else {
+      displayName = 'Sem categoria';
+    }
+
     final spent = transactions
         .where((t) =>
-            t.categoryId == budget.categoryId &&
+            (t.categoryId == catId ||
+             (cat != null && t.categoryId == cat.id)) &&
             t.type == TransactionType.despesa &&
             t.isPaid)
         .fold(0.0, (s, t) => s + t.amount);
     final pct = budget.amount > 0 ? (spent / budget.amount).clamp(0.0, 1.0).toDouble() : 0.0;
-    final color = cat != null ? _parseColor(cat.color) : Colors.grey;
+    final color = cat != null && cat.color.isNotEmpty ? _parseColor(cat.color) : Colors.grey;
     return (
       budget: budget,
-      categoryName: cat?.name ?? 'Sem categoria',
+      categoryName: displayName,
       categoryColor: color,
       categoryIcon: cat?.icon ?? 'category',
       spent: spent,

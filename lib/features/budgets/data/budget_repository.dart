@@ -20,9 +20,19 @@ class BudgetRepository {
   CollectionReference<Map<String, dynamic>> get _col =>
       FirebaseFirestore.instance.collection('users/$userId/budgets');
 
+  Map<String, dynamic> _normalize(Map<String, dynamic> data, String id) {
+    final raw = {...data, 'id': id};
+    final catId = (raw['categoryId'] as String?)?.trim() ?? '';
+    final name = (raw['name'] as String?)?.trim() ?? '';
+    // Se categoryId estiver vazio, usar o campo name como identificador
+    raw['categoryId'] = catId.isNotEmpty ? catId : name;
+    raw['amount'] = (raw['amount'] as num?)?.toDouble() ?? 0.0;
+    return raw;
+  }
+
   Stream<List<Budget>> watchAll() => _col.snapshots().map(
         (s) => s.docs
-            .map((d) => Budget.fromJson({...d.data(), 'id': d.id}))
+            .map((d) => Budget.fromJson(_normalize(d.data(), d.id)))
             .toList(),
       );
 

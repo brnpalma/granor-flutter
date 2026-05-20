@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -18,6 +19,32 @@ import '../../shared/widgets/app_scaffold.dart';
 
 part 'app_router.g.dart';
 
+Page<void> _fadePage(BuildContext context, GoRouterState state, Widget child) =>
+    CustomTransitionPage<void>(
+      key: state.pageKey,
+      child: child,
+      transitionDuration: const Duration(milliseconds: 300),
+      reverseTransitionDuration: const Duration(milliseconds: 300),
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        // Outgoing page fades out in the first half via secondaryAnimation
+        final outFade = Tween<double>(begin: 1.0, end: 0.0).animate(
+          CurvedAnimation(
+            parent: secondaryAnimation,
+            curve: const Interval(0.0, 0.6, curve: Curves.easeIn),
+          ),
+        );
+        // Incoming page fades in during the second half of animation
+        final inFade = CurvedAnimation(
+          parent: animation,
+          curve: const Interval(0.4, 1.0, curve: Curves.easeOut),
+        );
+        return FadeTransition(
+          opacity: outFade,
+          child: FadeTransition(opacity: inFade, child: child),
+        );
+      },
+    );
+
 @Riverpod(keepAlive: true)
 GoRouter appRouter(Ref ref) {
   final authState = ref.watch(authStateProvider);
@@ -32,41 +59,50 @@ GoRouter appRouter(Ref ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
-      GoRoute(path: '/signup', builder: (_, __) => const SignupPage()),
+      GoRoute(
+          path: '/login',
+          pageBuilder: (c, s) => _fadePage(c, s, const LoginPage())),
+      GoRoute(
+          path: '/signup',
+          pageBuilder: (c, s) => _fadePage(c, s, const SignupPage())),
       ShellRoute(
         builder: (context, state, child) => AppScaffold(child: child),
         routes: [
           GoRoute(
               path: '/dashboard',
-              builder: (_, __) => const DashboardPage()),
+              pageBuilder: (c, s) => _fadePage(c, s, const DashboardPage())),
           GoRoute(
               path: '/accounts',
-              builder: (_, __) => const AccountsPage()),
+              pageBuilder: (c, s) => _fadePage(c, s, const AccountsPage())),
           GoRoute(
               path: '/credit-cards',
-              builder: (_, __) => const CreditCardsPage()),
+              pageBuilder: (c, s) =>
+                  _fadePage(c, s, const CreditCardsPage())),
           GoRoute(
               path: '/credit-cards/:id',
-              builder: (_, s) => CreditCardDetailPage(
-                  id: s.pathParameters['id']!)),
+              pageBuilder: (c, s) => _fadePage(
+                  c, s, CreditCardDetailPage(id: s.pathParameters['id']!))),
           GoRoute(
               path: '/transactions',
-              builder: (_, __) => const TransactionsPage()),
+              pageBuilder: (c, s) =>
+                  _fadePage(c, s, const TransactionsPage())),
           GoRoute(
               path: '/categories',
-              builder: (_, __) => const CategoriesPage()),
+              pageBuilder: (c, s) =>
+                  _fadePage(c, s, const CategoriesPage())),
           GoRoute(
               path: '/budgets',
-              builder: (_, __) => const BudgetsPage()),
+              pageBuilder: (c, s) => _fadePage(c, s, const BudgetsPage())),
           GoRoute(
               path: '/savings-goals',
-              builder: (_, __) => const SavingsGoalsPage()),
+              pageBuilder: (c, s) =>
+                  _fadePage(c, s, const SavingsGoalsPage())),
           GoRoute(
-              path: '/reports', builder: (_, __) => const ReportsPage()),
+              path: '/reports',
+              pageBuilder: (c, s) => _fadePage(c, s, const ReportsPage())),
           GoRoute(
               path: '/settings',
-              builder: (_, __) => const SettingsPage()),
+              pageBuilder: (c, s) => _fadePage(c, s, const SettingsPage())),
         ],
       ),
     ],

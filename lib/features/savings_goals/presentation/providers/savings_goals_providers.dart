@@ -24,6 +24,12 @@ class SavingsGoalsNotifier extends _$SavingsGoalsNotifier {
     await repo.create(goal.copyWith(id: const Uuid().v4()));
   }
 
+  Future<void> save(SavingsGoal goal) async {
+    final repo = ref.read(savingsGoalRepositoryProvider);
+    if (repo == null) return;
+    await repo.update(goal);
+  }
+
   Future<void> delete(String id) async {
     final repo = ref.read(savingsGoalRepositoryProvider);
     if (repo == null) return;

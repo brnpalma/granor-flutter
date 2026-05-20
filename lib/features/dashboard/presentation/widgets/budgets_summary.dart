@@ -61,25 +61,25 @@ class BudgetsSummary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final items = ref.watch(budgetsWithSpendingProvider);
-    final colorScheme = Theme.of(context).colorScheme;
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
 
     if (items.isEmpty) return const SizedBox.shrink();
 
+    final sep = Divider(height: 1, thickness: 1, color: cs.onSurface.withValues(alpha: 0.06));
+
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           // Header
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    'Orçamentos',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
+                  child: Text('Orçamentos',
+                      style: tt.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                 ),
                 IconButton(
                   icon: const Icon(Icons.open_in_new, size: 18),
@@ -90,111 +90,87 @@ class BudgetsSummary extends ConsumerWidget {
               ],
             ),
           ),
-          const Divider(height: 1),
+          sep,
           // Budget list
-          ...items.map((item) {
-            final isOverBudget = item.pct >= 1.0;
-            final progressColor = isOverBudget
-                ? Theme.of(context).colorScheme.error
-                : item.categoryColor;
+          ...items.expandIndexed((index, item) {
+            final isOver = item.pct >= 1.0;
+            final barColor = isOver ? cs.error : item.categoryColor;
 
-            return Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: item.categoryColor.withOpacity(0.15),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Icon(
-                              _iconFor(item.categoryIcon),
-                              color: item.categoryColor,
-                              size: 18,
-                            ),
+            return [
+              if (index > 0) sep,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 11, 16, 10),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: item.categoryColor.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  item.categoryName,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium
-                                      ?.copyWith(fontWeight: FontWeight.w500),
-                                ),
-                                Text(
-                                  'de ${formatBRL(item.budget.amount)}',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelSmall
-                                      ?.copyWith(
-                                        color: colorScheme.onSurfaceVariant,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
+                          child: Icon(_iconFor(item.categoryIcon),
+                              color: item.categoryColor, size: 18),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                formatBRL(item.spent),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: isOverBudget
-                                          ? colorScheme.error
-                                          : null,
-                                    ),
-                              ),
-                              Text(
-                                '${(item.pct * 100).toStringAsFixed(0)}%',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelSmall
-                                    ?.copyWith(
-                                      color: isOverBudget
-                                          ? colorScheme.error
-                                          : colorScheme.onSurfaceVariant,
-                                    ),
-                              ),
+                              Text(item.categoryName,
+                                  style: tt.bodyMedium
+                                      ?.copyWith(fontWeight: FontWeight.w500)),
+                              Text('de ${formatBRL(item.budget.amount)}',
+                                  style: tt.labelSmall
+                                      ?.copyWith(color: cs.onSurfaceVariant)),
                             ],
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: item.pct,
-                          minHeight: 4,
-                          backgroundColor:
-                              colorScheme.surfaceContainerHighest,
-                          valueColor:
-                              AlwaysStoppedAnimation<Color>(progressColor),
                         ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(formatBRL(item.spent),
+                                style: tt.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: isOver ? cs.error : null)),
+                            Text('${(item.pct * 100).toStringAsFixed(0)}%',
+                                style: tt.labelSmall?.copyWith(
+                                    color: isOver
+                                        ? cs.error
+                                        : cs.onSurfaceVariant)),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: item.pct,
+                        minHeight: 3,
+                        backgroundColor: cs.onSurface.withValues(alpha: 0.08),
+                        valueColor: AlwaysStoppedAnimation<Color>(barColor),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                const Divider(height: 1, indent: 16),
-              ],
-            );
+              ),
+            ];
           }),
           const SizedBox(height: 4),
         ],
       ),
     );
+  }
+}
+
+extension _IterableExtension<T> on Iterable<T> {
+  Iterable<R> expandIndexed<R>(Iterable<R> Function(int index, T element) f) sync* {
+    var i = 0;
+    for (final e in this) {
+      yield* f(i++, e);
+    }
   }
 }

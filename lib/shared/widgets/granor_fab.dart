@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../features/transactions/presentation/widgets/transaction_form_sheet.dart';
 import '../../shared/models/enums.dart';
 
 class GranorFab extends StatefulWidget {
@@ -35,9 +36,14 @@ class _GranorFabState extends State<GranorFab>
 
   void _openSheet(BuildContext context, TransactionType type) {
     _toggle();
-    // TODO: abrir TransactionFormSheet com type pré-selecionado
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Novo: ${type.label}')),
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (_) => TransactionFormSheet(initialType: type),
     );
   }
 

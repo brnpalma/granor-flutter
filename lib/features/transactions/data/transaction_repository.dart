@@ -21,10 +21,16 @@ class TransactionRepository {
       FirebaseFirestore.instance.collection('users/$userId/transactions');
 
   static const _txTypeLabels = {
+    // labels PT
     'Receita': 'receita',
     'Despesa': 'despesa',
     'Transferência': 'transferencia',
     'Estorno Cartão': 'estornoCartao',
+    // English values
+    'income': 'receita',
+    'expense': 'despesa',
+    'transfer': 'transferencia',
+    'cardRefund': 'estornoCartao',
   };
 
   static const _recurrenceLabels = {
@@ -36,16 +42,24 @@ class TransactionRepository {
 
   Map<String, dynamic> _normalizeTx(Map<String, dynamic> data, String id) {
     final raw = {...data, 'id': id};
+    // Required String fields — guard against null stored in Firestore
+    raw['description'] = (raw['description'] as String?) ?? '';
+    raw['accountId'] = (raw['accountId'] as String?) ?? '';
+    raw['type'] = (raw['type'] as String?) ?? 'despesa';
     // Normalize type label -> enum name
-    final type = raw['type'] as String?;
-    if (type != null && _txTypeLabels.containsKey(type)) {
+    final type = raw['type'] as String;
+    if (_txTypeLabels.containsKey(type)) {
       raw['type'] = _txTypeLabels[type];
     }
     // Normalize Firestore Timestamp -> ISO string
     final date = raw['date'];
     if (date is Timestamp) {
       raw['date'] = date.toDate().toIso8601String();
+    } else if (date == null) {
+      raw['date'] = DateTime.now().toIso8601String();
     }
+    // amount null guard
+    raw['amount'] = (raw['amount'] as num?)?.toDouble() ?? 0.0;
     // Normalize recurrence period label if present
     if (raw['recurrence'] is Map) {
       final rec = Map<String, dynamic>.from(raw['recurrence'] as Map);
